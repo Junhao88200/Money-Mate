@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SpendWise – Personal Expense Tracker</title>
+
+<!-- External Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/interact.js/1.10.27/interact.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/mm.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ======== SCREEN: HOME ======== -->
+  <div class="screen active" id="screen-home">
+    <div class="header">
+      <div>
+        <div style="font-size:11px;color:var(--text3);font-weight:600;letter-spacing:0.5px;">SPENDWISE</div>
+        <div class="header-title" id="home-greeting">Good Morning 👋</div>
+      </div>
+      <button class="header-action" onclick="openScreen('screen-history')" title="History">🕐</button>
+    </div>
+    <div class="scroll-area" id="home-scroll">
+      <!-- Hero card -->
+      <div class="home-hero">
+        <div class="hero-label">Total This Month</div>
+        <div class="hero-amount" id="hero-month-total">RM 0.00</div>
+        <div class="hero-meta" id="hero-month-label">Loading...</div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="hero-stat-val" id="hero-txn-count">0</div>
+            <div class="hero-stat-lbl">Transactions</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-val" id="hero-highest">RM 0</div>
+            <div class="hero-stat-lbl">Highest</div>
+          </div>
+          <div class="hero-stat">
+            <div class="hero-stat-val" id="hero-avg">RM 0</div>
+            <div class="hero-stat-lbl">Avg/txn</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category filter chips -->
+      <div class="section-header">
+        <span class="section-title">Expenses</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <div class="select-wrap" style="width:auto;">
+            <select class="sort-select" id="home-sort" onchange="renderHome()">
+              <option value="date-desc">Latest</option>
+              <option value="date-asc">Oldest</option>
+              <option value="amount-desc">Highest</option>
+              <option value="amount-asc">Lowest</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="category-chips" id="home-chips"></div>
+      <div style="padding:4px 16px;"><input type="month" class="month-filter" id="home-month-filter" onchange="renderHome()"></div>
+
+      <!-- Expense list -->
+      <div id="home-expense-list"></div>
+    </div>
+    <button class="quick-add-btn" onclick="openAddForm()">＋</button>
+  </div>
+
+  <!-- ======== SCREEN: ADD/EDIT FORM ======== -->
+  <div class="screen" id="screen-form">
+    <div class="header">
+      <button class="header-action" onclick="goBack()" style="font-size:20px;">←</button>
+      <div class="header-title" id="form-title">Add Expense</div>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="scroll-area">
+      <div class="form-body">
+        <input type="hidden" id="edit-id">
+
+        <!-- Amount -->
+        <div class="form-group">
+          <div class="form-label">Amount (RM)</div>
+          <input class="form-input" type="number" id="f-amount" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal">
+          <div class="form-error" id="err-amount">⚠ Please enter a valid positive amount</div>
+        </div>
+
+        <!-- Category -->
+        <div class="form-group">
+          <div class="form-label">Category</div>
+          <div class="cat-grid" id="cat-grid"></div>
+          <div class="form-error" id="err-category">⚠ Please select a category</div>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <div class="form-label">Description</div>
+          <input class="form-input" type="text" id="f-desc" placeholder="What did you spend on?" maxlength="100">
+          <div class="form-error" id="err-desc">⚠ Description cannot be empty</div>
+        </div>
+
+        <!-- Date -->
+        <div class="form-group">
+          <div class="form-label">Date</div>
+          <input class="form-input" type="date" id="f-date">
+          <div class="form-error" id="err-date">⚠ Please select a valid date</div>
+        </div>
+
+        <!-- Submit -->
+        <button class="btn-primary" id="form-submit-btn" onclick="submitExpense()">Save Expense</button>
+        <button class="btn-secondary" onclick="goBack()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== SCREEN: ANALYTICS ======== -->
+  <div class="screen" id="screen-analytics">
+    <div class="header">
+      <div class="header-title">Analytics</div>
+      <button class="header-action" onclick="refreshCharts()" title="Refresh">↻</button>
+    </div>
+    <div class="scroll-area" id="analytics-scroll">
+      <div class="analytics-tabs">
+        <button class="tab-btn active" onclick="switchAnalyticsTab('overview', this)">Overview</button>
+        <button class="tab-btn" onclick="switchAnalyticsTab('monthly', this)">Monthly</button>
+        <button class="tab-btn" onclick="switchAnalyticsTab('category', this)">Category</button>
+      </div>
+
+      <!-- Overview Panel -->
+      <div id="tab-overview">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-card-icon">💰</div>
+            <div class="stat-card-val" id="s-total">RM 0</div>
+            <div class="stat-card-lbl">All Time Total</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon">📅</div>
+            <div class="stat-card-val" id="s-month">RM 0</div>
+            <div class="stat-card-lbl">This Month</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon">🔢</div>
+            <div class="stat-card-val" id="s-count">0</div>
+            <div class="stat-card-lbl">Transactions</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon">⬆️</div>
+            <div class="stat-card-val" id="s-highest">RM 0</div>
+            <div class="stat-card-lbl">Highest Spend</div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Spending by Category</div>
+          <div class="chart-wrap"><canvas id="chart-pie"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Monthly Panel -->
+      <div id="tab-monthly" style="display:none;">
+        <div class="chart-card">
+          <div class="chart-card-title">Monthly Spending Trend</div>
+          <div class="chart-wrap"><canvas id="chart-bar"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Daily Spending (This Month)</div>
+          <div class="chart-wrap"><canvas id="chart-line"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Category Panel -->
+      <div id="tab-category" style="display:none;">
+        <div class="chart-card" style="margin-bottom:8px;">
+          <div class="chart-card-title">Category Breakdown</div>
+          <div id="cat-breakdown-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== SCREEN: HISTORY ======== -->
+  <div class="screen" id="screen-history">
+    <div class="header">
+      <button class="header-action" onclick="goBack()" style="font-size:20px;">←</button>
+      <div class="header-title">Activity Log</div>
+      <button class="header-action" onclick="clearAllLogs()" title="Clear logs">🗑</button>
+    </div>
+    <div class="scroll-area">
+      <div class="search-bar-wrap" style="position:relative;">
+        <span class="search-icon" style="top:calc(50% + 4px);">🔍</span>
+        <input class="search-bar" type="text" id="log-search" placeholder="Search activity..." oninput="renderLogs()">
+      </div>
+      <div class="filter-row" id="log-filter-row">
+        <button class="filter-chip active" onclick="setLogFilter('all', this)">All</button>
+        <button class="filter-chip" onclick="setLogFilter('add', this)">Added</button>
+        <button class="filter-chip" onclick="setLogFilter('edit', this)">Edited</button>
+        <button class="filter-chip" onclick="setLogFilter('delete', this)">Deleted</button>
+        <button class="filter-chip" onclick="setLogFilter('view', this)">Viewed</button>
+      </div>
+      <div id="log-list"></div>
+      <div class="pagination" id="log-pagination"></div>
+    </div>
+  </div>
+
+  <!-- ======== SCREEN: EXPENSE DETAIL ======== -->
+  <div class="screen" id="screen-detail">
+    <div class="header">
+      <button class="header-action" onclick="goBack()" style="font-size:20px;">←</button>
+      <div class="header-title">Expense Detail</div>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="scroll-area">
+      <div style="padding:16px;" id="detail-content"></div>
+    </div>
+  </div>
+
+  <!-- ======== BOTTOM NAV ======== -->
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="openScreen('screen-home')" id="nav-home">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Home</span>
+    </button>
+    <button class="nav-item" onclick="openScreen('screen-analytics')" id="nav-analytics">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Analytics</span>
+    </button>
+    <button class="nav-item" onclick="openAddForm()" id="nav-add" style="position:relative;">
+      <span class="nav-icon" style="background:linear-gradient(135deg,var(--accent),#a855f7);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;margin-top:-10px;box-shadow:0 4px 16px rgba(108,99,255,0.4);">➕</span>
+      <span class="nav-label" style="margin-top:2px;">Add</span>
+    </button>
+    <button class="nav-item" onclick="openScreen('screen-history')" id="nav-history">
+      <span class="nav-icon">🕐</span>
+      <span class="nav-label">History</span>
+    </button>
+    <button class="nav-item" onclick="openScreen('screen-analytics')" id="nav-chart">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">More</span>
+    </button>
+  </div>
+
+  <!-- ======== MODALS ======== -->
+  <div class="modal-overlay" id="modal-delete">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Delete Expense?</div>
+      <div class="modal-text">This action cannot be undone. The expense record will be permanently removed.</div>
+      <div class="modal-btns">
+        <button class="btn-secondary" onclick="closeModal('modal-delete')">Cancel</button>
+        <button class="btn-primary" id="modal-delete-confirm" style="background:linear-gradient(135deg,var(--danger),#c0392b);box-shadow:none;">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-detail">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div id="modal-detail-inner"></div>
+      <div class="modal-btns" style="margin-top:16px;">
+        <button class="btn-secondary" onclick="closeModal('modal-detail')">Close</button>
+        <button class="btn-primary" id="modal-detail-edit">Edit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== TOAST ======== -->
+  <div class="toast" id="toast"></div>
+
+</div>
+
+<script src="javascript/mm.js"></script>
+</body>
+</html>
