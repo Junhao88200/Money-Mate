@@ -1,275 +1,451 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>SpendWise – Personal Expense Tracker</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>MoneyMate – Personal Expense Tracker</title>
 
-<!-- External Libraries -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/interact.js/1.10.27/interact.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/interact.js/1.10.27/interact.min.js"></script>
 
-<link rel="stylesheet" href="css/mm.css">
-</head>
-<body>
-<div id="app">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
 
-  <!-- ======== SCREEN: HOME ======== -->
-  <div class="screen active" id="screen-home">
-    <div class="header">
-      <div>
-        <div style="font-size:11px;color:var(--text3);font-weight:600;letter-spacing:0.5px;">SPENDWISE</div>
-        <div class="header-title" id="home-greeting">Good Morning 👋</div>
-      </div>
-      <button class="header-action" onclick="openScreen('screen-history')" title="History">🕐</button>
-    </div>
-    <div class="scroll-area" id="home-scroll">
-      <!-- Hero card -->
-      <div class="home-hero">
-        <div class="hero-label">Total This Month</div>
-        <div class="hero-amount" id="hero-month-total">RM 0.00</div>
-        <div class="hero-meta" id="hero-month-label">Loading...</div>
-        <div class="hero-stats">
-          <div class="hero-stat">
-            <div class="hero-stat-val" id="hero-txn-count">0</div>
-            <div class="hero-stat-lbl">Transactions</div>
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/mm.css" />
+  </head>
+  <body>
+    <div id="app">
+
+      <!-- ======================================================
+           SCREEN: HOME
+           ====================================================== -->
+      <div class="screen active" id="screen-home">
+
+        <div class="header">
+          <div>
+            <div style="font-size:11px;color:var(--text3);font-weight:600;letter-spacing:0.5px;">MONEYMATE</div>
+            <div class="header-title" id="home-greeting">Good Morning</div>
           </div>
-          <div class="hero-stat">
-            <div class="hero-stat-val" id="hero-highest">RM 0</div>
-            <div class="hero-stat-lbl">Highest</div>
-          </div>
-          <div class="hero-stat">
-            <div class="hero-stat-val" id="hero-avg">RM 0</div>
-            <div class="hero-stat-lbl">Avg/txn</div>
+          <div style="display:flex;gap:8px;">
+            <button class="header-action" onclick="openScreen('screen-calendar')" title="Calendar">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8"  y1="2" x2="8"  y2="6"/>
+                <line x1="3"  y1="10" x2="21" y2="10"/>
+                <line x1="8"  y1="14" x2="8.01" y2="14" style="stroke-width:2.5;"/>
+                <line x1="12" y1="14" x2="12.01" y2="14" style="stroke-width:2.5;"/>
+                <line x1="16" y1="14" x2="16.01" y2="14" style="stroke-width:2.5;"/>
+              </svg>
+            </button>
           </div>
         </div>
+
+        <div class="scroll-area" id="home-scroll">
+
+          <!-- Hero -->
+          <div class="home-hero">
+            <div class="hero-label">Total This Month</div>
+            <div class="hero-amount" id="hero-month-total">RM 0.00</div>
+            <div class="hero-meta"   id="hero-month-label">Loading...</div>
+            <div class="hero-stats">
+              <div class="hero-stat">
+                <div class="hero-stat-val" id="hero-txn-count">0</div>
+                <div class="hero-stat-lbl">Transactions</div>
+              </div>
+              <div class="hero-stat">
+                <div class="hero-stat-val" id="hero-highest">RM 0</div>
+                <div class="hero-stat-lbl">Highest</div>
+              </div>
+              <div class="hero-stat">
+                <div class="hero-stat-val" id="hero-avg">RM 0</div>
+                <div class="hero-stat-lbl">Avg/txn</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section header with CUSTOM sort dropdown -->
+          <div class="section-header">
+            <span class="section-title">Expenses</span>
+            <!-- Custom dropdown — built by buildDropdown() in JS -->
+            <div class="sort-dd-wrap" id="sort-dd-wrap"></div>
+          </div>
+
+          <!-- Category chips -->
+          <div class="category-chips" id="home-chips"></div>
+
+          <!-- Month / Year picker button -->
+          <button class="month-picker-btn" id="month-picker-btn" onclick="toggleMonthPicker()">
+            <span id="month-picker-label">Loading...</span>
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8"  y1="2" x2="8"  y2="6"/>
+              <line x1="3"  y1="10" x2="21" y2="10"/>
+            </svg>
+          </button>
+
+          <!-- Month picker dropdown -->
+          <div class="month-picker-dropdown" id="month-picker-dropdown" style="display:none;">
+            <div class="mp-year-row">
+              <button class="mp-year-btn" onclick="changePickerYear(-1)">
+                <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <div class="mp-year-label" id="mp-year-label">2025</div>
+              <button class="mp-year-btn" onclick="changePickerYear(1)">
+                <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+            <div class="mp-months" id="mp-months"></div>
+          </div>
+
+          <div id="home-expense-list"></div>
+        </div><!-- /scroll-area -->
+      </div><!-- /screen-home -->
+
+
+      <!-- ======================================================
+           SCREEN: ADD / EDIT FORM
+           ====================================================== -->
+      <div class="screen" id="screen-form">
+        <div class="header">
+          <button class="header-action" onclick="goBack()">
+            <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <div class="header-title" id="form-title">Add Expense</div>
+          <div style="width:36px;"></div>
+        </div>
+        <div class="scroll-area">
+          <div class="form-body">
+            <input type="hidden" id="edit-id" />
+
+            <div class="form-group">
+              <div class="form-label">Amount (RM)</div>
+              <input class="form-input" type="number" id="f-amount" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal"/>
+              <div class="form-error" id="err-amount">Please enter a valid positive amount</div>
+            </div>
+
+            <div class="form-group">
+              <div class="form-label">Category</div>
+              <div class="cat-grid" id="cat-grid"></div>
+              <div class="form-error" id="err-category">Please select a category</div>
+            </div>
+
+            <div class="form-group">
+              <div class="form-label">Description</div>
+              <input class="form-input" type="text" id="f-desc" placeholder="What did you spend on?" maxlength="100"/>
+              <div class="form-error" id="err-desc">Description cannot be empty</div>
+            </div>
+
+            <div class="form-group">
+            <div class="form-label">Date (DD/MM/YYYY)</div>
+                 <div class="form-input" id="f-date-display" onclick="openDatePickerModal()" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+                   <span id="f-date-text">Select a date</span>
+                   <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; stroke: var(--text3); fill: none; stroke-width: 2; stroke-linecap: round;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
+                 </div>
+                <input type="hidden" id="f-date" />
+            <div class="form-error" id="err-date">Please select a valid date</div>
+        </div>
+
+            <button class="btn-primary"   id="form-submit-btn" onclick="submitExpense()">Save Expense</button>
+            <button class="btn-secondary" onclick="goBack()">Cancel</button>
+          </div>
+        </div>
+      </div><!-- /screen-form -->
+
+
+      <!-- ======================================================
+           SCREEN: ANALYTICS
+           ====================================================== -->
+      <div class="screen" id="screen-analytics">
+        <div class="header">
+          <div class="header-title">Analytics</div>
+          <button class="header-action" onclick="refreshCharts()" title="Refresh">
+            <svg viewBox="0 0 24 24">
+              <polyline points="23 4 23 10 17 10"/>
+              <polyline points="1 20 1 14 7 14"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="scroll-area" id="analytics-scroll">
+          <!-- Tab bar -->
+          <div class="analytics-tabs">
+            <button class="tab-btn active" onclick="switchAnalyticsTab('overview', this)">Overview</button>
+            <button class="tab-btn"        onclick="switchAnalyticsTab('monthly',  this)">Monthly</button>
+            <button class="tab-btn"        onclick="switchAnalyticsTab('category', this)">Category</button>
+          </div>
+
+          <!-- Overview tab -->
+          <div id="tab-overview">
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+                <div class="stat-card-val" id="s-total">RM 0</div>
+                <div class="stat-card-lbl">All Time Total</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                <div class="stat-card-val" id="s-month">RM 0</div>
+                <div class="stat-card-lbl">This Month</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                <div class="stat-card-val" id="s-count">0</div>
+                <div class="stat-card-lbl">Transactions</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-card-icon"><svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg></div>
+                <div class="stat-card-val" id="s-highest">RM 0</div>
+                <div class="stat-card-lbl">Highest Spend</div>
+              </div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-card-title">Spending by Category</div>
+              <div class="chart-wrap"><canvas id="chart-pie"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Monthly tab -->
+          <div id="tab-monthly" style="display:none;">
+            <div class="chart-card">
+              <div class="chart-card-title">Monthly Spending Trend</div>
+              <div class="chart-wrap"><canvas id="chart-bar"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-card-title">Daily Spending (This Month)</div>
+              <div class="chart-wrap"><canvas id="chart-line"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Category tab -->
+          <div id="tab-category" style="display:none;">
+            <!-- Filter row: CUSTOM dropdowns -->
+            <div class="cat-filter-row">
+              <!-- "By Month / By Year / All Time" — built by buildDropdown() -->
+              <div class="cat-type-dd-wrap" id="cat-type-dd-wrap"></div>
+
+              <!-- Date value picker (month/year) -->
+              <div class="cat-date-dd-wrap" id="cat-date-dd-wrap">
+                <button class="dd-trigger" id="cat-picker-btn" onclick="toggleCatPicker()" style="width:100%;justify-content:space-between;">
+                  <span id="cat-picker-label">Loading...</span>
+                  <svg class="dd-caret" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <!-- Month/year picker dropdown -->
+                <div class="month-picker-dropdown" id="cat-picker-dropdown" style="display:none;top:calc(100% + 6px);left:0;right:0;width:auto;">
+                  <div class="mp-year-row" style="margin-bottom:10px;">
+                    <button class="mp-year-btn" onclick="changeCatPickerYear(-1)" style="width:28px;height:28px;">
+                      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <div class="mp-year-label" id="cat-year-label">2026</div>
+                    <button class="mp-year-btn" onclick="changeCatPickerYear(1)" style="width:28px;height:28px;">
+                      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                  </div>
+                  <div class="mp-months" id="cat-months"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="chart-card" style="margin-bottom:8px;">
+              <div class="chart-card-title">Category Breakdown</div>
+              <div id="cat-breakdown-list"></div>
+            </div>
+          </div>
+
+        </div><!-- /scroll-area -->
+      </div><!-- /screen-analytics -->
+
+
+      <!-- ======================================================
+           SCREEN: CALENDAR
+           ====================================================== -->
+      <div class="screen" id="screen-calendar">
+        <div class="header">
+          <button class="header-action" onclick="goBack()">
+            <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <div class="header-title">Calendar</div>
+          <div style="width:36px;"></div>
+        </div>
+        <div class="scroll-area">
+          <div class="cal-header">
+            <button class="cal-nav-btn" onclick="calChangeMonth(-1)">
+              <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="cal-month-label" id="cal-month-label">May 2025</div>
+            <button class="cal-nav-btn" onclick="calChangeMonth(1)">
+              <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div class="cal-dow-row">
+            <div class="cal-dow">SUN</div><div class="cal-dow">MON</div><div class="cal-dow">TUE</div>
+            <div class="cal-dow">WED</div><div class="cal-dow">THU</div><div class="cal-dow">FRI</div>
+            <div class="cal-dow">SAT</div>
+          </div>
+          <div class="cal-grid"       id="cal-grid"></div>
+          <div class="cal-day-detail" id="cal-day-detail"></div>
+        </div>
+      </div><!-- /screen-calendar -->
+
+
+      <!-- ======================================================
+           SCREEN: HISTORY / ACTIVITY LOG
+           ====================================================== -->
+      <div class="screen" id="screen-history">
+        <div class="header">
+          <button class="header-action" onclick="goBack()">
+            <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <div class="header-title">Activity Log</div>
+          <button class="header-action" onclick="confirmClearLogs()" title="Clear logs">
+            <svg viewBox="0 0 24 24">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              <path d="M10 11v6"/><path d="M14 11v6"/>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+            </svg>
+          </button>
+        </div>
+        <div class="scroll-area">
+          <div class="search-bar-wrap">
+            <span class="search-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+            <input class="search-bar" type="text" id="log-search" placeholder="Search activity..." oninput="renderLogs()" />
+          </div>
+          <div class="filter-row" id="log-filter-row">
+            <button class="filter-chip active" onclick="setLogFilter('all',    this)">All</button>
+            <button class="filter-chip"        onclick="setLogFilter('add',    this)">Added</button>
+            <button class="filter-chip"        onclick="setLogFilter('edit',   this)">Edited</button>
+            <button class="filter-chip"        onclick="setLogFilter('delete', this)">Deleted</button>
+            <button class="filter-chip"        onclick="setLogFilter('view',   this)">Viewed</button>
+          </div>
+          <div id="log-list"></div>
+          <div class="pagination" id="log-pagination"></div>
+        </div>
+      </div><!-- /screen-history -->
+
+
+      <!-- ======================================================
+           SCREEN: EXPENSE DETAIL
+           ====================================================== -->
+      <div class="screen" id="screen-detail">
+        <div class="header">
+          <button class="header-action" onclick="goBack()">
+            <svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <div class="header-title">Expense Detail</div>
+          <div style="width:36px;"></div>
+        </div>
+        <div class="scroll-area">
+          <div style="padding:16px;" id="detail-content"></div>
+        </div>
+      </div><!-- /screen-detail -->
+
+
+      <!-- ======================================================
+           BOTTOM NAVIGATION
+           ====================================================== -->
+      <div class="bottom-nav-container">
+        <div class="nav-pill">
+          <button class="nav-item active" onclick="openScreen('screen-home')"      id="nav-home">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="nav-label">Home</span>
+          </button>
+          <button class="nav-item" onclick="openScreen('screen-analytics')" id="nav-analytics">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span class="nav-label">Analytics</span>
+          </button>
+          <button class="nav-item" onclick="openScreen('screen-history')"   id="nav-history">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span class="nav-label">History</span>
+          </button>
+        </div>
+        <button class="nav-fab-standalone" onclick="openAddForm()">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
       </div>
 
-      <!-- Category filter chips -->
-      <div class="section-header">
-        <span class="section-title">Expenses</span>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <div class="select-wrap" style="width:auto;">
-            <select class="sort-select" id="home-sort" onchange="renderHome()">
-              <option value="date-desc">Latest</option>
-              <option value="date-asc">Oldest</option>
-              <option value="amount-desc">Highest</option>
-              <option value="amount-asc">Lowest</option>
-            </select>
+
+      <!-- ======================================================
+           MODALS
+           ====================================================== -->
+
+      <!-- Delete confirmation -->
+      <div class="modal-overlay" id="modal-delete">
+        <div class="modal">
+          <div class="modal-handle"></div>
+          <div class="modal-title">Delete Expense?</div>
+          <div class="modal-text">This action cannot be undone. The expense record will be permanently removed.</div>
+          <div class="modal-btns">
+            <button class="btn-secondary" onclick="closeModal('modal-delete')">Cancel</button>
+            <button class="btn-primary"   id="modal-delete-confirm" style="background:linear-gradient(135deg,var(--danger),#c0392b);box-shadow:none;">Delete</button>
           </div>
         </div>
       </div>
-      <div class="category-chips" id="home-chips"></div>
-      <div style="padding:4px 16px;"><input type="month" class="month-filter" id="home-month-filter" onchange="renderHome()"></div>
 
-      <!-- Expense list -->
-      <div id="home-expense-list"></div>
-    </div>
-    <button class="quick-add-btn" onclick="openAddForm()">＋</button>
-  </div>
-
-  <!-- ======== SCREEN: ADD/EDIT FORM ======== -->
-  <div class="screen" id="screen-form">
-    <div class="header">
-      <button class="header-action" onclick="goBack()" style="font-size:20px;">←</button>
-      <div class="header-title" id="form-title">Add Expense</div>
-      <div style="width:36px;"></div>
-    </div>
-    <div class="scroll-area">
-      <div class="form-body">
-        <input type="hidden" id="edit-id">
-
-        <!-- Amount -->
-        <div class="form-group">
-          <div class="form-label">Amount (RM)</div>
-          <input class="form-input" type="number" id="f-amount" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal">
-          <div class="form-error" id="err-amount">⚠ Please enter a valid positive amount</div>
-        </div>
-
-        <!-- Category -->
-        <div class="form-group">
-          <div class="form-label">Category</div>
-          <div class="cat-grid" id="cat-grid"></div>
-          <div class="form-error" id="err-category">⚠ Please select a category</div>
-        </div>
-
-        <!-- Description -->
-        <div class="form-group">
-          <div class="form-label">Description</div>
-          <input class="form-input" type="text" id="f-desc" placeholder="What did you spend on?" maxlength="100">
-          <div class="form-error" id="err-desc">⚠ Description cannot be empty</div>
-        </div>
-
-        <!-- Date -->
-        <div class="form-group">
-          <div class="form-label">Date</div>
-          <input class="form-input" type="date" id="f-date">
-          <div class="form-error" id="err-date">⚠ Please select a valid date</div>
-        </div>
-
-        <!-- Submit -->
-        <button class="btn-primary" id="form-submit-btn" onclick="submitExpense()">Save Expense</button>
-        <button class="btn-secondary" onclick="goBack()">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ======== SCREEN: ANALYTICS ======== -->
-  <div class="screen" id="screen-analytics">
-    <div class="header">
-      <div class="header-title">Analytics</div>
-      <button class="header-action" onclick="refreshCharts()" title="Refresh">↻</button>
-    </div>
-    <div class="scroll-area" id="analytics-scroll">
-      <div class="analytics-tabs">
-        <button class="tab-btn active" onclick="switchAnalyticsTab('overview', this)">Overview</button>
-        <button class="tab-btn" onclick="switchAnalyticsTab('monthly', this)">Monthly</button>
-        <button class="tab-btn" onclick="switchAnalyticsTab('category', this)">Category</button>
-      </div>
-
-      <!-- Overview Panel -->
-      <div id="tab-overview">
-        <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-card-icon">💰</div>
-            <div class="stat-card-val" id="s-total">RM 0</div>
-            <div class="stat-card-lbl">All Time Total</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-card-icon">📅</div>
-            <div class="stat-card-val" id="s-month">RM 0</div>
-            <div class="stat-card-lbl">This Month</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-card-icon">🔢</div>
-            <div class="stat-card-val" id="s-count">0</div>
-            <div class="stat-card-lbl">Transactions</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-card-icon">⬆️</div>
-            <div class="stat-card-val" id="s-highest">RM 0</div>
-            <div class="stat-card-lbl">Highest Spend</div>
+      <!-- Clear logs confirmation -->
+      <div class="modal-overlay" id="modal-clear-logs">
+        <div class="modal">
+          <div class="modal-handle"></div>
+          <div class="modal-title">Clear Activity Log?</div>
+          <div class="modal-text">This action cannot be undone. All history logs will be permanently removed.</div>
+          <div class="modal-btns">
+            <button class="btn-secondary" onclick="closeModal('modal-clear-logs')">Cancel</button>
+            <button class="btn-primary"   onclick="clearAllLogs()" style="background:linear-gradient(135deg,var(--danger),#c0392b);box-shadow:none;">Clear All</button>
           </div>
         </div>
-        <div class="chart-card">
-          <div class="chart-card-title">Spending by Category</div>
-          <div class="chart-wrap"><canvas id="chart-pie"></canvas></div>
+      </div>
+
+      <!-- Expense detail modal -->
+      <div class="modal-overlay" id="modal-detail">
+        <div class="modal">
+          <div class="modal-handle"></div>
+          <div id="modal-detail-inner"></div>
+          <div class="modal-btns" style="margin-top:16px;">
+            <button class="btn-secondary" onclick="closeModal('modal-detail')">Close</button>
+            <button class="btn-primary"   id="modal-detail-edit">Edit</button>
+          </div>
         </div>
       </div>
 
-      <!-- Monthly Panel -->
-      <div id="tab-monthly" style="display:none;">
-        <div class="chart-card">
-          <div class="chart-card-title">Monthly Spending Trend</div>
-          <div class="chart-wrap"><canvas id="chart-bar"></canvas></div>
+ <!-- Centered modal -->
+<div class="modal-overlay" id="modal-custom-datepicker" style="align-items: center; justify-content: center;">
+    <div class="modal custom-centered-modal" style="width: 90%; max-width: 340px; padding: 24px; border-radius: 24px; margin: 0; transform: scale(0.95); opacity: 0; transition: all 0.25s ease; border: 1px solid var(--border);">
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <button class="mp-year-btn" onclick="changePickerFormMonth(-1)"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6" /></svg></button>
+            <div class="modal-title" id="dp-month-label" style="margin: 0; font-size: 16px;">Loading...</div>
+            <button class="mp-year-btn" onclick="changePickerFormMonth(1)"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6" /></svg></button>
         </div>
-        <div class="chart-card">
-          <div class="chart-card-title">Daily Spending (This Month)</div>
-          <div class="chart-wrap"><canvas id="chart-line"></canvas></div>
+
+        <div class="cal-dow-row" style="padding: 0; margin-bottom: 8px;">
+            <div class="cal-dow">SU</div><div class="cal-dow">MO</div><div class="cal-dow">TU</div><div class="cal-dow">WE</div><div class="cal-dow">TH</div><div class="cal-dow">FR</div><div class="cal-dow">SA</div>
         </div>
-      </div>
 
-      <!-- Category Panel -->
-      <div id="tab-category" style="display:none;">
-        <div class="chart-card" style="margin-bottom:8px;">
-          <div class="chart-card-title">Category Breakdown</div>
-          <div id="cat-breakdown-list"></div>
+        <div class="cal-grid" id="dp-grid" style="padding: 0; gap: 4px;"></div>
+
+        <div class="modal-btns" style="margin-top: 24px;">
+            <button class="btn-secondary" onclick="closeModal('modal-custom-datepicker')">Cancel</button>
+            <button class="btn-primary" onclick="confirmDatePicker()">OK</button>
         </div>
-      </div>
     </div>
-  </div>
-
-  <!-- ======== SCREEN: HISTORY ======== -->
-  <div class="screen" id="screen-history">
-    <div class="header">
-      <button class="header-action" onclick="goBack()" style="font-size:20px;">←</button>
-      <div class="header-title">Activity Log</div>
-      <button class="header-action" onclick="clearAllLogs()" title="Clear logs">🗑</button>
-    </div>
-    <div class="scroll-area">
-      <div class="search-bar-wrap" style="position:relative;">
-        <span class="search-icon" style="top:calc(50% + 4px);">🔍</span>
-        <input class="search-bar" type="text" id="log-search" placeholder="Search activity..." oninput="renderLogs()">
-      </div>
-      <div class="filter-row" id="log-filter-row">
-        <button class="filter-chip active" onclick="setLogFilter('all', this)">All</button>
-        <button class="filter-chip" onclick="setLogFilter('add', this)">Added</button>
-        <button class="filter-chip" onclick="setLogFilter('edit', this)">Edited</button>
-        <button class="filter-chip" onclick="setLogFilter('delete', this)">Deleted</button>
-        <button class="filter-chip" onclick="setLogFilter('view', this)">Viewed</button>
-      </div>
-      <div id="log-list"></div>
-      <div class="pagination" id="log-pagination"></div>
-    </div>
-  </div>
-
-  <!-- ======== SCREEN: EXPENSE DETAIL ======== -->
-  <div class="screen" id="screen-detail">
-    <div class="header">
-      <button class="header-action" onclick="goBack()" style="font-size:20px;">←</button>
-      <div class="header-title">Expense Detail</div>
-      <div style="width:36px;"></div>
-    </div>
-    <div class="scroll-area">
-      <div style="padding:16px;" id="detail-content"></div>
-    </div>
-  </div>
-
-  <!-- ======== BOTTOM NAV ======== -->
-  <div class="bottom-nav">
-    <button class="nav-item active" onclick="openScreen('screen-home')" id="nav-home">
-      <span class="nav-icon">🏠</span>
-      <span class="nav-label">Home</span>
-    </button>
-    <button class="nav-item" onclick="openScreen('screen-analytics')" id="nav-analytics">
-      <span class="nav-icon">📊</span>
-      <span class="nav-label">Analytics</span>
-    </button>
-    <button class="nav-item" onclick="openAddForm()" id="nav-add" style="position:relative;">
-      <span class="nav-icon" style="background:linear-gradient(135deg,var(--accent),#a855f7);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;margin-top:-10px;box-shadow:0 4px 16px rgba(108,99,255,0.4);">➕</span>
-      <span class="nav-label" style="margin-top:2px;">Add</span>
-    </button>
-    <button class="nav-item" onclick="openScreen('screen-history')" id="nav-history">
-      <span class="nav-icon">🕐</span>
-      <span class="nav-label">History</span>
-    </button>
-    <button class="nav-item" onclick="openScreen('screen-analytics')" id="nav-chart">
-      <span class="nav-icon">⚙️</span>
-      <span class="nav-label">More</span>
-    </button>
-  </div>
-
-  <!-- ======== MODALS ======== -->
-  <div class="modal-overlay" id="modal-delete">
-    <div class="modal">
-      <div class="modal-handle"></div>
-      <div class="modal-title">Delete Expense?</div>
-      <div class="modal-text">This action cannot be undone. The expense record will be permanently removed.</div>
-      <div class="modal-btns">
-        <button class="btn-secondary" onclick="closeModal('modal-delete')">Cancel</button>
-        <button class="btn-primary" id="modal-delete-confirm" style="background:linear-gradient(135deg,var(--danger),#c0392b);box-shadow:none;">Delete</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="modal-detail">
-    <div class="modal">
-      <div class="modal-handle"></div>
-      <div id="modal-detail-inner"></div>
-      <div class="modal-btns" style="margin-top:16px;">
-        <button class="btn-secondary" onclick="closeModal('modal-detail')">Close</button>
-        <button class="btn-primary" id="modal-detail-edit">Edit</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ======== TOAST ======== -->
-  <div class="toast" id="toast"></div>
-
 </div>
 
-<script src="javascript/mm.js"></script>
-</body>
+      <!-- ======================================================
+           TOAST
+           ====================================================== -->
+      <div class="toast" id="toast">
+        <span class="toast-icon" id="toast-icon"></span>
+        <span id="toast-msg"></span>
+      </div>
+
+    </div><!-- /#app -->
+
+    <!-- Main Script -->
+    <script src="javascript/mm.js"></script>
+  </body>
 </html>
